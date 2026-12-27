@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e293b" />
+  <title>Tethered — 2-Player Co-op</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas" aria-label="Tethered Cooperative Game Canvas"></canvas>
+
+    <!-- Top Minimal HUD (shown while playing) -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-pill" id="hudLevel">L1 · Mountain</div>
+        <div class="hud-heart" id="hudHeart" title="Shared Heart">
+          <svg viewBox="0 0 24 24" class="icon-heart" id="heartIcon" aria-hidden="true">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <span id="heartText" class="heart-text">1</span>
+        </div>
+        <div class="hud-pill role-badge" id="hudRole">P1</div>
+      </div>
+
+      <div class="hud-center hidden" id="hudRoleHint"></div>
+
+      <div class="hud-right">
+        <button id="btnSwapRoles" class="hud-btn swap-btn hidden" title="Swap Roles">⇄ Swap</button>
+        <button id="btnMute" class="hud-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btnRestart" class="hud-btn" title="Restart Level" aria-label="Restart Level">↻</button>
+        <button id="btnMenu" class="hud-btn" title="Level Select" aria-label="Level Select">☰</button>
+      </div>
+    </div>
+
+    <!-- Subtle Connection Quality Dot (Online mode only) -->
+    <div id="netBadge" class="net-badge hidden" title="Connection Status">
+      <span class="net-dot"></span>
+      <span id="netText">Online</span>
+    </div>
+
+    <!-- Single Quick Chat Corner Button + Radial/Popup Menu -->
+    <div id="quickChatWrap" class="quick-chat-wrap hidden">
+      <div id="quickChatMenu" class="quick-chat-menu hidden" role="menu" aria-label="Quick Chat">
+        <button class="qc-item" data-chat="jump" role="menuitem"><span>⬆</span>Jump!</button>
+        <button class="qc-item" data-chat="wait" role="menuitem"><span>✋</span>Wait!</button>
+        <button class="qc-item" data-chat="pull" role="menuitem"><span>🪢</span>Pull!</button>
+        <button class="qc-item" data-chat="go" role="menuitem"><span>▶</span>Go!</button>
+        <button class="qc-item" data-chat="help" role="menuitem"><span>❗</span>Help!</button>
+        <button class="qc-item" data-chat="look" role="menuitem"><span>👁</span>Look!</button>
+      </div>
+      <button id="btnQuickChat" class="qc-toggle" title="Quick Chat" aria-label="Open Quick Chat" aria-expanded="false">
+        <svg viewBox="0 0 24 24" class="qc-icon" aria-hidden="true">
+          <path d="M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H9l-5 4V5z"/>
+          <circle cx="8.5" cy="9.5" r="1.3" fill="#fff"/>
+          <circle cx="12" cy="9.5" r="1.3" fill="#fff"/>
+          <circle cx="15.5" cy="9.5" r="1.3" fill="#fff"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- On-Screen Touch Controls (Auto-shown on touch devices while playing) -->
+    <div id="touchControls" class="touch-controls hidden">
+      <div id="joyZone" class="joy-zone" aria-label="Movement Joystick">
+        <div class="joy-base">
+          <div id="joyKnob" class="joy-knob"></div>
+        </div>
+      </div>
+      <div class="touch-actions">
+        <button id="btnTouchAction" class="touch-btn action-btn" aria-label="Action">ACTION</button>
+        <button id="btnTouchJump" class="touch-btn jump-btn" aria-label="Jump">JUMP</button>
+      </div>
+    </div>
+
+    <!-- SCREEN: Title / Home -->
+    <div id="screenHome" class="overlay">
+      <div class="card home-card">
+        <div class="brand">
+          <svg viewBox="0 0 140 52" class="brand-svg" aria-hidden="true">
+            <path d="M28 28 Q70 50 112 28" fill="none" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="26" cy="24" r="14" fill="#2f80ed" stroke="#1d2432" stroke-width="3.5"/>
+            <circle cx="22" cy="22" r="2.2" fill="#1d2432"/>
+            <circle cx="30" cy="22" r="2.2" fill="#1d2432"/>
+            <circle cx="114" cy="24" r="14" fill="#f27d26" stroke="#1d2432" stroke-width="3.5"/>
+            <circle cx="110" cy="22" r="2.2" fill="#1d2432"/>
+            <circle cx="118" cy="22" r="2.2" fill="#1d2432"/>
+          </svg>
+          <h1>Tethered</h1>
+          <p class="subtitle">2-Player Cooperative Rope Adventure</p>
+        </div>
+
+        <div class="player-legend">
+          <span class="chip p1">P1 · Blue</span>
+          <span class="chip p2">P2 · Orange</span>
+        </div>
+
+        <div class="btn-stack">
+          <button id="btnCreateRoom" class="btn btn-primary">Create Room</button>
+          <div class="join-row">
+            <input id="inputRoomCode" type="tel" inputmode="numeric" maxlength="4" placeholder="4-digit code" aria-label="Room Code" />
+            <button id="btnJoinRoom" class="btn btn-orange">Join Room</button>
+          </div>
+          <button id="btnLocalMode" class="btn btn-ghost" title="Play solo with AI partner or 2-player local keyboard">Local Test Mode (No Server Needed)</button>
+        </div>
+
+        <div id="homeError" class="error-msg hidden" role="alert"></div>
+        <div id="homeControlsHint" class="controls-hint">
+          Desktop: <strong>WASD / Arrows</strong> Move &amp; Jump · <strong>Space / Click</strong> Action (Anchor, Pull, Row, Shoot)
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN: Lobby (Waiting for Partner) -->
+    <div id="screenLobby" class="overlay hidden">
+      <div class="card lobby-card">
+        <h2>Waiting for Partner...</h2>
+        <p class="muted">Share this 4-digit room code or link with Player 2 (room locks at 2/2):</p>
+        <div class="code-display" id="lobbyCode">----</div>
+        <div class="share-row">
+          <input id="shareLinkInput" type="text" readonly aria-label="Shareable room link" />
+          <button id="btnCopyLink" class="btn btn-primary btn-sm">Copy Link</button>
+        </div>
+        <div class="lobby-status">
+          <span class="dot-pulse"></span>
+          <span>Player 1 (Blue) ready · Waiting for Player 2 (Orange)</span>
+        </div>
+        <button id="btnLeaveLobby" class="btn btn-ghost btn-sm">Back</button>
+      </div>
+    </div>
+
+    <!-- SCREEN: Level Select -->
+    <div id="screenLevelSelect" class="overlay hidden">
+      <div class="card level-card">
+        <div class="card-header">
+          <div>
+            <h2>Select Level</h2>
+            <p class="muted" id="levelSelectSub">Room <strong id="lsRoomCode">----</strong> · Host chooses any unlocked level</p>
+          </div>
+          <button id="btnLeaveRoom" class="btn btn-ghost btn-sm">Leave</button>
+        </div>
+
+        <div id="levelGrid" class="level-grid"></div>
+        <div class="ls-footer" id="lsWaitNote"></div>
+      </div>
+    </div>
+
+    <!-- SCREEN: Level Complete -->
+    <div id="screenVictory" class="overlay hidden">
+      <div class="card victory-card">
+        <div class="victory-badge">★</div>
+        <h2 id="victoryTitle">Level Complete!</h2>
+        <p class="muted" id="victorySub">Next level unlocked &amp; saved!</p>
+        <div class="btn-row">
+          <button id="btnNextLevel" class="btn btn-primary">Next Level</button>
+          <button id="btnVictoryLevels" class="btn btn-ghost">Level Select</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERLAY: Partner Disconnected / Reconnecting -->
+    <div id="screenDisconnect" class="overlay hidden">
+      <div class="card disconnect-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2 id="disconnectTitle">Partner disconnected — Waiting to reconnect...</h2>
+        <p class="muted" id="disconnectSub">Auto-reconnect active. Game paused safely.</p>
+        <button id="btnDisconnectLeave" class="btn btn-ghost btn-sm">Return to Menu</button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Socket.io client served by Node.js (gracefully ignored in offline/local mode) -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
